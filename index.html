@@ -1,0 +1,1713 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>线上打字实验</title>
+<style>
+  :root{--bg:#071022; --card:#0b1624; --accent:#5aa0ff; --text:#e6eef9; --muted:#9fb3d6;} 
+  html,body{height:100%; margin:0; font-family: "PingFang SC", "Helvetica Neue", Arial; background: linear-gradient(180deg,#071022 0%, #0b1624 100%); color:var(--text);}
+  .wrap{max-width:980px; margin:24px auto; padding:20px;}
+  .card{background:#0b1624; border-radius:12px; padding:18px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.03);}
+  header{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px}
+  h1{font-size:1.1rem; margin:0}
+  .muted{color:var(--muted); font-size:0.9rem}
+  label{display:block; margin-top:10px; font-size:0.95rem;}
+  input[type=text], input[type=password], textarea, select { width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.03); background:transparent; color:var(--text); box-sizing:border-box; }
+  button{ background:var(--accent); color:#032; padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:700; }
+  button.ghost{background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); font-weight:600}
+  button:disabled{opacity:0.4; cursor:not-allowed}
+  .flex{display:flex; gap:12px;}
+  .two{display:flex; gap:12px;}
+  .page{display:none;}
+  .page.active{display:block;}
+  .music-toggle{position:fixed; right:18px; top:18px; font-size:26px; cursor:pointer; z-index:200; display:none}
+  .start-float{position:fixed; right:18px; bottom:18px; z-index:200}
+  .notice{background:#0b1624; padding:12px; border-radius:8px; max-height:300px; overflow:auto; color:var(--muted)}
+  .typing-area{background:#0b1624; padding:14px; border-radius:10px; border:1px solid rgba(255,255,255,0.03)}
+  .vk-grid{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .vk-key{ padding:8px 10px; border-radius:8px; background:#0b1624; cursor:pointer; -webkit-user-select:none; user-select:none; }
+  .modal{position:fixed; left:0; right:0; top:0; bottom:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.6); z-index:400; display:none;}
+  .modal .card{max-width:760px; width:92%;}
+  footer{margin-top:18px; text-align:center; color:var(--muted); font-size:12px}
+  .question-block{margin:8px 0; padding:10px; border-radius:8px; background:#0b1624; border:1px solid rgba(255,255,255,0.02)}
+  .radio-row{display:flex; gap:12px; flex-wrap:wrap; margin-top:8px}
+  .btn-inline{display:inline-block; padding:8px 12px; border-radius:8px; background:var(--accent); color:#032; cursor:pointer; font-weight:700}
+  .notice-timer{color:var(--accent); font-weight:700}
+  .tip-toast{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:var(--card); border:1px solid var(--accent); color:var(--text); padding:12px 20px; border-radius:8px; font-size:14px; z-index:999; box-shadow:0 4px 12px rgba(0,0,0,.4); animation:fadeIn .3s ease; }
+  .section-title{ margin-top:14px; padding:8px 12px; border-radius:8px; background:rgba(90,160,255,0.06); color:var(--accent); font-weight:700; }
+  @keyframes fadeIn{from{opacity:0;transform:translate(-50%,-40%)}to{opacity:1;transform:translate(-50%,-50%)}}
+  /* 表格美化 */
+  .table-container {
+    background: var(--card);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.05);
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  thead {
+    background: rgba(90, 160, 255, 0.1);
+  }
+  th {
+    padding: 14px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--accent);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.2s;
+  }
+  tbody tr:hover {
+    background: rgba(255,255,255,0.02);
+  }
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .btn-sm {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    border-radius: 6px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-danger {
+    background: rgba(255, 80, 80, 0.15);
+    color: #ff6b6b;
+    border: 1px solid rgba(255, 80, 80, 0.2);
+  }
+  .btn-danger:hover {
+    background: rgba(255, 80, 80, 0.25);
+  }
+  .btn-primary-sm {
+    background: rgba(90, 160, 255, 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(90, 160, 255, 0.2);
+  }
+  .btn-primary-sm:hover {
+    background: rgba(90, 160, 255, 0.25);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>线上打字实验</h1>
+  </header>
+
+  <!-- ========== Page: Login ========== -->
+  <section id="page-login" class="page active card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="muted">请先登录</div>
+        <h2>请输入您的见数ID（必填）</h2>
+      </div>
+    </div>
+    <label for="participantId">见数名</label>
+    <input id="participantId" type="text" placeholder="例如 P001" title="被试编号">
+    <label for="adminPwdInput">管理员密码</label>
+    <input id="adminPwdInput" type="password" placeholder="管理员请在此输入密码" title="管理员密码">
+    <div style="height:10px"></div>
+    <div class="flex">
+      <button id="btnRecord">记录 ID 并继续</button>
+      <button id="btnAdmin" class="ghost">管理员登录</button>
+    </div>
+  </section>
+
+  <!-- ========== Page: Notice ========== -->
+  <section id="page-notice" class="page card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="muted">①</div>
+        <h2>实验注意事项</h2>
+      </div>
+    </div>
+   <div id="noticeText" class="notice" style="margin-top:10px">
+      请认真阅读：您好！感谢您参与我们的注意力研究！<br>
+      现在，请<span style="color: #c2a26f; font-weight: bold;">外放声音或者戴上耳机确保您可以听到背景音乐。</span><br>
+      这段背景音乐<span style="color: #c2a26f; font-weight: bold;">由AI生成</span>，用来营造氛围，帮助您进入状态。在接下来的5分钟里，我们会通过几个简单环节收集基础信息，<span style="color: #c2a26f; font-weight: bold;">所有数据仅用于研究分析，会严格保护您的个人隐私，绝不会泄露给第三方，请放心参与。</span><br>
+      首先，请您填写一份简短问卷，只需如实表达您的想法即可；<br>
+      然后会有一小段打字测试，用来确保您的网页可以正常打字，只需您在规定时间内尽量快速准确地完成文本输入。<span style="color: #c2a26f; font-weight: bold;">请您在安静、不受干扰的环境中独立完成，按照系统提示一步步操作，不要中途退出或停顿。</span>感谢您的配合！
+</div>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="muted small">已阅读 <span id="noticeTimer" class="notice-timer">0</span> / 10 秒</div>
+      <div class="start-float">
+        <button id="btnPlayMusic" class="ghost">播放测试音乐</button>
+        <button id="btnStart" disabled>开始</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Page: Questionnaire ========== -->
+  <div id="musicToggle" class="music-toggle" title="切换背景声音">🔊</div>
+  <section id="page-question" class="page card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="muted">②</div>
+        <h2>请您回答以下问题</h2>
+      </div>
+    </div>
+    <div id="questionArea" style="margin-top:12px;"></div>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="muted small">完成问卷后即可进入打字热身</div>
+      <div>
+        <button id="btnQFinish">完成并进入打字热身</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Page: Warm-up ========== -->
+  <section id="page-warmup" class="page card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="muted">③</div>
+        <h2>打字热身</h2>
+      </div>
+    </div>
+    <div class="typing-area" style="margin-top:12px">
+      <div id="warmupPrompt" style="font-size:18px; min-height:40px;">请输入：hello, world（注意使用英文输入法，并留意空格）</div>
+      <textarea id="warmupInput" rows="3" placeholder="在此输入..." title="热身输入框" style="margin-top:10px; width:100%; background:transparent; border:1px solid rgba(255,255,255,0.02); color:var(--text); padding:10px; border-radius:8px;"></textarea>
+    </div>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="muted small">输入正确后将自动解锁“开始正式实验”按钮，点击按钮后立即开始，请做好准备</div>
+      <div>
+        <button id="btnWarmupFinish" disabled>开始正式实验</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Page: Typing ========== -->
+  <section id="page-typing" class="page card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="muted">④</div>
+        <h2>打字任务（输入正确自动显示下一题）</h2>
+      </div>
+      <div class="muted small">得分：<strong id="scoreDisplay">0</strong></div>
+    </div>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="muted small">倒计时（s）：<strong id="countdownDisplay">480</strong></div>
+    </div>
+    <div class="typing-area" style="margin-top:12px">
+      <div id="promptDisplay" style="font-size:18px; min-height:80px; white-space:pre-wrap;">（题库中第一句将在此显示）</div>
+      <textarea id="typingInput" rows="4" placeholder="请在此输入..." title="打字输入框" style="margin-top:10px; width:100%; background:transparent; border:1px solid rgba(255,255,255,0.02); color:var(--text); padding:10px; border-radius:8px;"></textarea>
+      <div id="virtualKeyboard" style="margin-top:12px; display:none;"></div>
+    </div>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="muted small">实验中禁止复制/粘贴/右键与快捷键（如 Ctrl+C）</div>
+    </div>
+  </section>
+
+  <!-- ========== Page: Post-Questionnaire ========== -->
+  <section id="page-postQ" class="page card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="muted">⑤</div>
+        <h2>请完成以下问题（1=非常不同意，2=不同意，3=中立，4=同意，5=非常同意）</h2>
+      </div>
+    </div>
+    <div id="postQuestionArea" style="margin-top:12px;"></div>
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="muted small">完成后请点击提交</div>
+      <div>
+        <button id="btnPostQFinish">提交</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Page: Admin ========== -->
+  <section id="page-admin" class="page card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <div>
+        <div class="muted">管理员后台</div>
+        <h2 style="margin: 4px 0 0 0;">数据管理</h2>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button id="btnResetCache" class="ghost" style="border-color: rgba(255,80,80,0.3); color:#ff6b6b;">清除所有缓存</button>
+        <button id="btnAdminBack" class="ghost">返回登录</button>
+      </div>
+    </div>
+
+    <!-- 数据统计 -->
+    <div id="dataStats" class="notice" style="margin-bottom:20px; display:flex; gap:24px; align-items:center; background:rgba(90,160,255,0.05); border:1px solid rgba(90,160,255,0.1);">
+      <div>总记录数：<strong id="totalRecords" style="color:var(--accent); font-size:1.2em;">0</strong></div>
+      <div>已完成实验：<strong id="completedRecords" style="color:#4ade80; font-size:1.2em;">0</strong></div>
+      <div style="margin-left:auto; display:flex; gap:8px;">
+         <button id="btnExportAll" class="btn-sm" style="background:rgba(90,160,255,0.15); color:var(--accent); border:1px solid rgba(90,160,255,0.2);">导出所有记录</button>
+         <button id="btnRefreshData" class="btn-primary-sm">刷新表格</button>
+      </div>
+    </div>
+    
+    <!-- 数据表格 -->
+    <div class="table-container">
+      <div id="dataTableContainer" style="max-height:600px; overflow:auto;">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>参与者ID</th>
+              <th>时间</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody">
+            <!-- 数据行将动态插入 -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- 详细数据弹窗 -->
+    <div id="detailModal" class="modal">
+      <div class="card" style="max-width:800px; width:92%; max-height:80vh; overflow:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h3 style="margin:0;">实验详细数据</h3>
+          <button id="btnCloseDetail" class="ghost">关闭</button>
+        </div>
+        <div id="detailContent">
+          <!-- 详细内容将动态插入 -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 背景音频-->
+<audio id="bgAudio" preload="auto" loop></audio>
+
+  <!-- 弹窗：打字结束 -->
+  <div id="endModal" class="modal">
+    <div class="card" style="max-width:400px;text-align:center">
+      <h3>时间到！</h3>
+      <p>您的得分：<strong id="finalScore">0</strong></p>
+      <button id="btnPauseMusicInModal" class="ghost" style="margin-right:8px;">暂停音乐</button>
+      <button id="btnToPostQ" class="btn-inline">下一步</button>
+    </div>
+  </div>
+
+  <!-- 弹窗：实验完成 -->
+  <div id="finishModal" class="modal">
+    <div class="card" style="max-width:400px;text-align:center">
+      <h3>实验结束</h3>
+      <p>谢谢您的参与！</p>
+      <button id="btnFinishOK" class="btn-inline">确定</button>
+    </div>
+  </div>
+
+<script>
+/* ===========================初始化状态与配置=========================== */
+const $ = id => document.getElementById(id);
+const CONFIG = {
+  ADMIN_PASSWORD: 'zhang',
+  DEFAULT_AUDIO_URL: 'https://od.lk/s/MTVfODAwNjQ3ODlf/Strawberry.mp3',
+  DEFAULT_COUNTDOWN: 120,
+  DEFAULT_SENTENCE_BANK: `We should take practical steps to protect the natural environment.
+Online courses provide flexible learning opportunities for busy students.
+Regular physical exercise can significantly improve our mental health.
+Cultural differences often lead to misunderstandings in daily communication.
+Reading classic novels helps us develop a deeper sense of empathy.
+The government has launched new policies to reduce urban traffic jams.
+A balanced diet and enough sleep are key to maintaining good health.
+Social media platforms have changed the way people share information.
+Learning a foreign language opens up a whole new world of possibilities.
+Volunteers play an essential role in supporting community development projects.
+Technological innovations are transforming traditional industries rapidly.
+Parents should guide children to use electronic devices responsibly.
+The film conveys a powerful message about the importance of family.
+Teamwork and cooperation are crucial for achieving common goals efficiently.
+Traveling to different places allows us to experience diverse lifestyles.
+Many young people prefer renting houses rather than buying them nowadays.
+Effective time management is the secret to academic and career success.
+Climate change has become a global challenge that requires joint efforts.
+Listening to soft music can help relieve stress after a long day’s work.
+Libraries offer a quiet and comfortable environment for focused study.
+The smartphone has become an indispensable tool in modern daily life.
+Honesty and integrity are the most valuable qualities in personal relationships.
+Planting more trees is an effective way to improve air quality in cities.
+Scientific research has made great progress in treating chronic diseases.
+Students need to cultivate critical thinking skills to analyze complex issues.
+The festival is a perfect occasion for families to gather and share happiness.
+Remote working has become a popular option for many companies post-pandemic.
+A positive attitude can help us overcome difficulties in challenging times.
+Museums preserve historical relics and promote cultural inheritance effectively.
+Drinking plenty of water every day is beneficial to our body’s metabolism.
+The Internet has made it easier for people to access information worldwide.
+Art exhibitions provide a platform for artists to showcase their creativity.
+Saving energy and reducing waste are everyone’s responsibility in society.
+Taking part in extracurricular activities enriches students’ campus life.
+The book offers practical advice on how to build self-confidence gradually.
+Public transportation systems need further improvement in rural areas.
+Friendship is a precious treasure that should be cherished and maintained.
+Globalization has promoted the exchange of goods and services across borders.
+Morning exercise can boost our energy levels and enhance productivity.
+Writing journals regularly helps us reflect on our daily experiences deeply.
+The local community organized a charity event to help homeless people.
+Artificial intelligence is reshaping the future of many professional fields.
+Eating fresh fruits and vegetables supplies our body with essential vitamins.
+Patience and perseverance are necessary to achieve long-term objectives.
+The concert attracted a large audience from different parts of the country.
+Learning traditional crafts helps keep cultural heritage alive in modern times.
+Traffic rules must be strictly followed to ensure road safety for everyone.
+The project aims to provide clean drinking water for rural communities.
+Positive feedback from teachers can motivate students to study harder.
+Exploring nature in person gives us a better understanding of ecosystems.
+`
+};
+let STATE = {
+  participantId: '',
+  isAdmin: false,
+  ip: '',
+  sentenceBank: CONFIG.DEFAULT_SENTENCE_BANK.split('\n').map(s => s.trim()).filter(Boolean),
+  countdown: CONFIG.DEFAULT_COUNTDOWN,
+  currentIndex: 0,
+  score: 0,
+  remainingSec: CONFIG.DEFAULT_COUNTDOWN,
+  typingTimer: null,
+  isMobile: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent),
+  deviceType: getDeviceType(),
+  warmupStartTime: 0,
+  warmupTimeMs: 0,
+  typedInputs: []  // 记录用户实际输入的内容
+};
+
+// 获取设备类型
+function getDeviceType() {
+  const userAgent = navigator.userAgent;
+  if (/iPad|Android(?!.*Mobile)|Tablet/i.test(userAgent)) return '平板';
+  if (/Mobile|iPhone|Android.*Mobile/i.test(userAgent)) return '手机';
+  return '电脑';
+}
+
+const bgAudio = document.getElementById('bgAudio');
+let musicPlayed = false;
+let bgMusicEnabled = true;
+let noticeTimerSec = 0;
+let noticeInterval = null;
+
+// 增加音频错误监听
+bgAudio.addEventListener('error', function(e) {
+  console.error("Audio Load Error:", e);
+  alert('背景音乐加载失败，可能是网络问题或链接失效。请尝试刷新！');
+});
+
+/* ---------- DOMContentLoaded 初始化 ---------- */
+document.addEventListener('DOMContentLoaded', async () => {
+  // 优化：仅管理员读取缓存，普通用户用默认值（避免问卷内容失控）
+  const isAdminPage = window.location.hash === '#admin';
+  const savedPre = isAdminPage ? localStorage.getItem('admin_pre_questions') : null;
+  const savedPost = isAdminPage ? localStorage.getItem('admin_post_questions') : null;
+  
+  if (savedPre) {
+    // 之前保存的配置，如果不再使用管理界面设置，这里只能暂时保留读取逻辑，
+    // 或者如果彻底移除了配置入口，这里应该考虑是否还读取 localStorage。
+    // 既然移除了“管理与导出”，默认使用代码中的默认值可能更稳妥，或者保留 localStorage 读取以兼容旧数据。
+    // 但因为配置UI删了，用户没法改了，所以这里实际上只会读取到之前可能保存过的值。
+    // 为了简化，这里逻辑保持不变，确保不报错。
+    // $('adminPreQuestions').value = savedPre; // 元素已删除，移除赋值
+  } else {
+    // 默认前测（前测完整题列表）
+    const defaultPre = [
+`以下是一系列描述情绪感受的词汇，请您根据"此刻的真实感受"进行作答，无需回忆过往情绪。每个词汇后有5个选项，代表该情绪的强烈程度，请选择最符合您当前状态的一项。 1=几乎没有，2=比较少，3=中等程度，4=比较多，5=非常多`,
+`1. 兴奋的 `,
+`2. 受启发的 `,
+`3. 警觉的 `,
+`4. 活跃的 `,
+`5. 坚定的`,
+`6. 苦恼的`,
+`7. 心烦的 `,
+`8. 紧张的 `,
+`9. 害怕的 `,
+`10. 易怒的 `,
+    ].join('\n');
+
+    // $('adminPreQuestions').value = defaultPre;
+  }
+
+  if (savedPost) {
+    // $('adminPostQuestions').value = savedPost; // 元素已删除
+  } else {
+    // 默认后测（保留原结构，不影响管理员配置）
+    const defaultPost = [
+`以下是一系列描述情绪感受的词汇，请您根据"此刻的真实感受"再次作答，无需回忆过往情绪。每个词汇后有5个选项，代表该情绪的强烈程度，请选择最符合您当前状态的一项。 1=几乎没有，2=比较少，3=中等程度，4=比较多，5=非常多`,
+`1. 感兴趣的 (量表1-5)`,
+`2. 心烦的 (量表1-5)`,
+`3. 精神活力高的 (量表1-5)`,
+`4. 心神不宁的 (量表1-5)`,
+`5. 劲头足的 (量表1-5)`,
+`6. 内疚的 (量表1-5)`,
+`7. 恐惧的 (量表1-5)`,
+`8. 敌意的 (量表1-5)`,
+`9. 热情的 (量表1-5)`,
+    ].join('\n');
+    // $('adminPostQuestions').value = defaultPost;
+  }
+
+  // 初始化其它管理员控件
+  // $('adminNotice').value = $('noticeText').innerHTML; // 元素已删除
+  // $('adminAudioUrl').value = CONFIG.DEFAULT_AUDIO_URL; // 元素已删除
+  // $('adminSentenceBank').value = STATE.sentenceBank.join('\n'); // 元素已删除
+  // $('adminCountdown').value = STATE.countdown; // 元素已删除
+
+  // 初始化音频源
+  bgAudio.src = CONFIG.DEFAULT_AUDIO_URL;
+  $('musicToggle').style.display = 'block';
+  updateMusicToggleIcon();
+
+  // 尝试获取公网 IP（失败不影响流程）
+  fetch('https://api.ipify.org?format=json ').then(r => r.json()).then(j => STATE.ip = j.ip).catch(() => STATE.ip = '');
+});
+
+/* ---------- 页面切换工具 ---------- */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+/* ---------- Login / Admin ---------- */
+$('btnRecord').addEventListener('click', () => {
+  const pid = $('participantId').value.trim();
+  if (!pid) { alert('被试 ID 必填'); return; }
+  STATE.participantId = pid;
+  showPage('page-notice');
+  startNoticeTimer();
+});
+
+$('btnAdmin').addEventListener('click', () => {
+  const pwd = $('adminPwdInput').value || '';
+  if (pwd === CONFIG.ADMIN_PASSWORD) {
+    STATE.isAdmin = true;
+    showPage('page-admin');
+    $('musicToggle').style.display = 'none';
+  } else alert('管理员密码错误');
+});
+
+/* ---------- 注意事项 10 秒倒计时 ---------- */
+function startNoticeTimer() {
+  if (noticeInterval) clearInterval(noticeInterval);
+  noticeTimerSec = 0;
+  $('noticeTimer').innerText = noticeTimerSec;
+  noticeInterval = setInterval(() => {
+    noticeTimerSec++;
+    $('noticeTimer').innerText = noticeTimerSec;
+    if (noticeTimerSec >= 10) {
+      clearInterval(noticeInterval);
+      noticeInterval = null;
+      if (musicPlayed) $('btnStart').disabled = false;
+    }
+  }, 1000);
+}
+
+/* ---------- 音乐播放控制 ---------- */
+function updateMusicToggleIcon() {
+  if (!$('musicToggle')) return;
+  $('musicToggle').innerText = bgMusicEnabled ? '🔊' : '🔇';
+}
+
+$('btnPlayMusic').addEventListener('click', () => {
+  const url = CONFIG.DEFAULT_AUDIO_URL;
+  if(bgAudio.src !== url) {
+    bgAudio.src = url;
+  }
+  
+  // 用户交互后尝试播放
+  const playResult = bgAudio.play();
+  if (playResult !== undefined) {
+    playResult.then(() => {
+      // 播放成功
+      musicPlayed = true;
+      bgMusicEnabled = true;
+      updateMusicToggleIcon();
+      if (noticeTimerSec >= 10) $('btnStart').disabled = false;
+    }).catch((error) => {
+      console.error(error);
+      alert('播放失败。请检查网络，或尝试更换浏览器。');
+    });
+  }
+});
+
+$('btnStart').addEventListener('click', () => {
+  if (!musicPlayed) {
+    showTip('请先点击“播放测试音乐”再开始！');
+    return;
+  }
+  showPage('page-question');
+  renderPreQuestionnaire();
+});
+
+$('musicToggle').addEventListener('click', () => {
+  if (!bgMusicEnabled) {    
+    bgMusicEnabled = true;
+    bgAudio.play().catch(e => console.log(e));
+    updateMusicToggleIcon();
+  }
+});
+
+/* ---------- 前测问卷渲染（只使用 adminPreQuestions） ---------- */
+function renderPreQuestionnaire() {
+  const raw = ''; // $('adminPreQuestions').value.trim(); // 元素已删除，使用默认值逻辑
+  // 这里需要重新获取默认值，因为页面加载时的赋值逻辑被注释了。
+  // 简单处理：如果 STATE 中没有缓存的 questions，就用默认的。
+  // 但之前的逻辑是直接读 DOM。现在 DOM 没了。
+  // 最佳方案：把默认问卷定义为常量或函数。
+  
+  // 既然用户说“管理与导出那部分不要了”，那自定义问卷功能也应该不要了。
+  // 直接使用硬编码的默认问卷。
+  
+  const defaultPre = [
+`以下是一系列描述情绪感受的词汇，请您根据"此刻的真实感受"进行作答，无需回忆过往情绪。每个词汇后有5个选项，代表该情绪的强烈程度，请选择最符合您当前状态的一项。 1=几乎没有，2=比较少，3=中等程度，4=比较多，5=非常多`,
+`1. 兴奋的 `,
+`2. 受启发的 `,
+`3. 警觉的 `,
+`4. 活跃的 `,
+`5. 坚定的`,
+`6. 苦恼的`,
+`7. 心烦的 `,
+`8. 紧张的 `,
+`9. 害怕的 `,
+`10. 易怒的 `,
+  ].join('\n');
+
+  const lines = defaultPre.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  
+  const area = $('questionArea');
+  area.innerHTML = '';
+  lines.forEach((ln, i) => {
+    if (/^（.*）/.test(ln) || /^[\u4e00-\u9fa5]+\s*$/.test(ln) && ln.length < 10) {
+      const h = document.createElement('div');
+      h.innerHTML = `<div class="muted small" style="margin-top:8px">${ln}</div>`;
+      area.appendChild(h);
+      return;
+    }
+    const m = ln.match(/^(.*)\(单选\)\s*(.*)$/);
+    if (m) {
+      const qtxt = m[1].trim();
+      const opts = m[2].split('|').map(s => s.trim()).filter(Boolean);
+      const block = document.createElement('div');
+      block.className = 'question-block';
+      let html = `<div><strong>${qtxt}</strong></div><div class="radio-row">`;
+      opts.forEach((o, idx) => {
+        html += `<label style="cursor:pointer"><input type="radio" name="pre_q_${i}" value="${o}"> ${o}</label>`;
+      });
+      html += `</div>`;
+      block.innerHTML = html;
+      area.appendChild(block);
+    } else if (/\(量表1-5\)|\(量表\)|\(1-5\)/.test(ln) || /^\d+\.\s*.*\(量表/.test(ln)) {
+      const qtxt = ln.replace(/\(.*\)/, '').trim();
+      const block = document.createElement('div');
+      block.className = 'question-block';
+      let html = `<div><strong>${qtxt}</strong></div><div class="radio-row">`;
+      for (let k = 1; k <= 5; k++) html += `<label><input type="radio" name="pre_q_${i}" value="${k}"> ${k}</label>`;
+      html += `</div>`;
+      block.innerHTML = html;
+      area.appendChild(block);
+    } else if (/^\d+\./.test(ln) && ln.length > 5) {
+      const qtxt = ln;
+      const block = document.createElement('div');
+      block.className = 'question-block';
+      let html = `<div><strong>${qtxt}</strong></div><div class="radio-row">`;
+      for (let k = 1; k <= 5; k++) html += `<label><input type="radio" name="pre_q_${i}" value="${k}"> ${k}</label>`;
+      html += `</div>`;
+      block.innerHTML = html;
+      area.appendChild(block);
+    } else {
+      const block = document.createElement('div');
+      block.className = 'question-block';
+      block.innerHTML = `<div><strong>${ln}</strong></div>`;
+      area.appendChild(block);
+    }
+  });
+}
+
+/* ---------- 前测问卷完成（核心修改：新增是否使用虚拟键盘记录） ---------- */
+$('btnQFinish').addEventListener('click', async () => {
+  const area = $('questionArea');
+  const inputs = area.querySelectorAll('[name^="pre_q_"]');
+  const names = Array.from(new Set(Array.from(inputs).map(inp => inp.name)));
+  const preAnswers = {};
+  for (const name of names) {
+    const group = area.querySelectorAll(`[name="${name}"]`);
+    let sel = '';
+    group.forEach(g => { if (g.checked) sel = g.value; });
+    if (!sel) { alert('请完成所有题目'); return; }
+    preAnswers[name] = sel;
+  }
+  // 核心修改1：新增 isUsedVirtualKeyboard 字段，记录是否使用虚拟键盘（移动设备=true，桌面=false）
+  const record = {
+    participantId: STATE.participantId,
+    ip: STATE.ip || '',
+    timestamp: new Date().toISOString(),
+    preAnswers: JSON.stringify(preAnswers),
+    typedResults: '',
+    score: '',
+    postAnswers: '',
+    isUsedVirtualKeyboard: STATE.isMobile, // 新增字段：标记是否使用虚拟键盘
+    deviceType: STATE.deviceType // 新增字段：设备类型
+  };
+  pushRecord(record);
+
+  // 更新实验设置
+  STATE.sentenceBank = CONFIG.DEFAULT_SENTENCE_BANK.split('\n').map(s => s.trim()).filter(Boolean);
+  STATE.countdown = CONFIG.DEFAULT_COUNTDOWN;
+  STATE.remainingSec = STATE.countdown;
+  STATE.currentIndex = 0;
+  STATE.score = 0;
+  $('scoreDisplay').innerText = STATE.score;
+  $('countdownDisplay').innerText = STATE.remainingSec;
+
+  showPage('page-warmup');
+  initWarmup();
+});
+
+/* ===========================
+   打字热身（使用 oninput 防止重复绑定）
+   =========================== */
+function initWarmup() {
+  const ta = $('warmupInput');
+  ta.value = '';
+  ta.focus();
+  STATE.warmupStartTime = 0;
+  STATE.warmupTimeMs = 0;
+  $('btnWarmupFinish').disabled = true;
+
+  ta.oninput = () => {
+    if (STATE.warmupStartTime === 0) STATE.warmupStartTime = performance.now();
+    if (ta.value === 'hello, world') {
+      STATE.warmupTimeMs = performance.now() - STATE.warmupStartTime;
+      $('btnWarmupFinish').disabled = false;
+    } else {
+      $('btnWarmupFinish').disabled = true;
+    }
+  };
+}
+
+$('btnWarmupFinish').addEventListener('click', () => {
+  startTypingSession();
+  showPage('page-typing');
+});
+
+/* ===========================
+   打字任务（避免重复绑定 input）
+   =========================== */
+function startTypingSession() {
+  renderCurrentSentence();
+  const ta = $('typingInput');
+  ta.value = '';
+  
+  // 重置用户输入记录
+  STATE.typedInputs = [];
+
+  if (STATE.isMobile) {
+    ta.setAttribute('readonly', 'readonly');
+    ta.setAttribute('tabindex', '0');
+    buildVirtualKeyboard();
+    $('virtualKeyboard').style.display = 'block';
+  } else {
+    ta.removeAttribute('readonly');
+    $('virtualKeyboard').style.display = 'none';
+  }
+
+  ta.oninput = onTypingInput;
+
+  ta.focus();
+  STATE.remainingSec = STATE.countdown;
+  $('countdownDisplay').innerText = STATE.remainingSec;
+  if (STATE.typingTimer) clearInterval(STATE.typingTimer);
+  STATE.typingTimer = setInterval(() => {
+    STATE.remainingSec--;
+    $('countdownDisplay').innerText = STATE.remainingSec;
+    if (STATE.remainingSec <= 0) finishTypingSession();
+  }, 1000);
+}
+
+function renderCurrentSentence() {
+  const s = STATE.sentenceBank[STATE.currentIndex] || '';
+  $('promptDisplay').innerText = s;
+}
+
+function onTypingInput() {
+  const ta = $('typingInput');
+  const expected = STATE.sentenceBank[STATE.currentIndex] || '';
+  if (ta.value === expected) {
+    // 记录用户实际输入的内容
+    STATE.typedInputs.push(ta.value);
+    
+    STATE.score += 1;
+    $('scoreDisplay').innerText = STATE.score;
+    ta.value = '';
+    STATE.currentIndex += 1;
+    if (STATE.currentIndex >= STATE.sentenceBank.length) {
+      finishTypingSession();
+    } else {
+      renderCurrentSentence();
+    }
+  }
+}
+
+function finishTypingSession() {
+  if (STATE.typingTimer) { clearInterval(STATE.typingTimer); STATE.typingTimer = null; }
+  
+  // 使用用户实际输入的内容
+  const userInputs = STATE.typedInputs.slice(); // 复制已完成的输入
+  
+  // 如果当前输入框有内容（未完成的输入），也记录下来
+  const currentInput = $('typingInput').value.trim();
+  if (currentInput) {
+    userInputs.push(currentInput);
+  }
+  
+  const totalChars = userInputs.reduce((acc, s) => acc + s.length, 0);
+
+  const typedSummary = { 
+    total: STATE.sentenceBank.length, 
+    completed: STATE.currentIndex,
+    totalChars: totalChars,
+    sentences: userInputs  // 保存用户实际输入的内容（包括未完成的）
+  };
+
+  attachTypedResultToLatestRecord(typedSummary);
+  $('finalScore').innerText = STATE.score;
+  $('endModal').style.display = 'flex';
+}
+
+/* ---------- 弹窗里的音乐控制与下一步 ---------- */
+$('btnPauseMusicInModal').addEventListener('click', () => {
+  bgAudio.pause();
+  bgMusicEnabled = false;
+  updateMusicToggleIcon();
+  showTip('音乐已暂停，请点击“下一步”继续');
+});
+
+$('btnToPostQ').addEventListener('click', () => {
+  bgAudio.pause();
+  bgAudio.currentTime = 0;
+  bgMusicEnabled = false;
+  updateMusicToggleIcon();
+  $('endModal').style.display = 'none';
+  renderPostQuestionnaire();
+  showPage('page-postQ');
+});
+
+$('btnFinishOK').addEventListener('click', () => {
+  $('finishModal').style.display = 'none';
+  showPage('page-login');
+});
+
+/* ===========================
+   后测问卷渲染（修改核心：替换非人口统计题目，保留人口统计不变）
+   =========================== */
+function renderPostQuestionnaire() {
+  const area = $('postQuestionArea');
+  area.innerHTML = '';
+
+  // 先导语1：请判断是否同意以下说法
+  const title1 = document.createElement('div');
+  title1.className = 'section-title';
+  title1.innerText = '请判断是否同意以下说法';
+  area.appendChild(title1);
+
+  // 创作者身份单选
+  const creatorBlock = document.createElement('div');
+  creatorBlock.className = 'question-block';
+  let creatorHtml = `<div><strong>该音乐的创作者你认为是？</strong></div><div class="radio-row">`;
+  const creatorOpts = ['AI', '挪威创作者', '韩国钢琴家'];
+  creatorOpts.forEach(o => {
+    creatorHtml += `<label><input type="radio" name="post_creator_q_0" value="${o}"> ${o}</label>`;
+  });
+  creatorHtml += `</div>`;
+  creatorBlock.innerHTML = creatorHtml;
+  area.appendChild(creatorBlock);
+
+  // 先导语2：当得知创作者信息时，您认为
+  const title2 = document.createElement('div');
+  title2.className = 'section-title';
+  title2.innerText = '当得知创作者信息时，您认为';
+  area.appendChild(title2);
+
+  const guide2Questions = [
+    '看到这位创作者的信息后，我会不自觉地将其能力或工作方式与自己进行比较。',
+    '这位创作者的特点，让我想要在接下来的任务中更专注、更高效地表现。'
+  ];
+  guide2Questions.forEach((q, idx) => {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    let html = `<div><strong>${q}</strong></div><div class="radio-row">`;
+    for (let k = 1; k <= 5; k++) {
+      html += `<label><input type="radio" name="post_guide2_q_${idx}" value="${k}"> ${k}</label>`;
+    }
+    html += `</div>`;
+    block.innerHTML = html;
+    area.appendChild(block);
+  });
+
+  // 先导语3：在工作过程当中，您认为
+  const title3 = document.createElement('div');
+  title3.className = 'section-title';
+  title3.innerText = '在工作过程当中，您认为';
+  area.appendChild(title3);
+
+  const guide3Questions = [
+    '在输入英文语句时，我会因为关注背景音乐而无法专注打字。',
+    '在输入英文语句时，我会忘记周围的一切（包括背景音乐）。'
+  ];
+  guide3Questions.forEach((q, idx) => {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    let html = `<div><strong>${q}</strong></div><div class="radio-row">`;
+    for (let k = 1; k <= 5; k++) {
+      html += `<label><input type="radio" name="post_guide3_q_${idx}" value="${k}"> ${k}</label>`;
+    }
+    html += `</div>`;
+    block.innerHTML = html;
+    area.appendChild(block);
+  });
+
+  // 先导语4：在听到音乐时，您感觉
+  const title4 = document.createElement('div');
+  title4.className = 'section-title';
+  title4.innerText = '在听到音乐时，您感觉';
+  area.appendChild(title4);
+
+  const guide4Questions = [
+    '这段音乐听起来很“顺耳”，不会让我觉得别扭。',
+    '我平时经常能听到类似这样的音乐。',
+    '在打字的时候，这段音乐不会让我觉得它的节奏 / 调子很“突兀”。',
+    '我认为这位创作者的作品具有清晰的逻辑性和效率感。',
+    '我认为聆听这位创作者的音乐，有助于我专注于完成任务。',
+    '如果边听这位创作者的音乐边完成任务，我会更投入且不易分心。'
+  ];
+  guide4Questions.forEach((q, idx) => {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    let html = `<div><strong>${q}</strong></div><div class="radio-row">`;
+    for (let k = 1; k <= 5; k++) {
+      html += `<label><input type="radio" name="post_guide4_q_${idx}" value="${k}"> ${k}</label>`;
+    }
+    html += `</div>`;
+    block.innerHTML = html;
+    area.appendChild(block);
+  });
+
+  // 保留原有：人口统计学信息（性别往后不变）
+  const title5 = document.createElement('div');
+  title5.className = 'section-title';
+  title5.innerText = '人口统计学信息（用于背景分析，非个人识别）';
+  area.appendChild(title5);
+
+  const demoQs = [
+    { q: '1. 性别：', name: 'post_demo_gender', opts: ['A. 男', 'B. 女'] },
+    { q: '2. 年龄：', name: 'post_demo_age', type: 'text', placeholder: '请输入数字，例如：22' },
+    { q: '3. 学历：', name: 'post_demo_edu', opts: ['A. 高中及以下', 'B. 大专', 'C. 本科', 'D. 硕士及以上'] },
+    { q: '4. 英文水平：', name: 'post_demo_english', opts: ['A. 基础（仅能识别简单词汇，打字需频繁查阅）', 'B. 中等（能流畅输入日常英文，偶尔需修正）', 'C. 良好（可快速输入专业英文，错误率低）', 'D. 优秀（母语或接近母语水平）'] },
+    { q: '5. 日常听音乐的频率：', name: 'post_demo_listen_freq', opts: ['A. 几乎不听（每周＜1次）', 'B. 偶尔听（每周1-3次）', 'C. 经常听（每天1-3次）', 'D. 频繁听（每天≥4次或持续背景播放）'] },
+    { q: '6. 是否存在听觉相关问题（如听力障碍、耳鸣等）：', name: 'post_demo_hearing', opts: ['A. 是', 'B. 否'] }
+  ];
+
+  demoQs.forEach((dq) => {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    let html = `<div><strong>${dq.q}</strong></div>`;
+
+    // 判断类型（单选/填空）
+    if (dq.type === 'text') {
+      // 填空逻辑：仅允许数字输入，沿用页面样式
+      html += `<div style="margin-top:8px">
+        <input type="text" name="${dq.name}" placeholder="${dq.placeholder}" 
+               oninput="this.value = this.value.replace(/[^0-9]/g, '')" 
+               style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.03); background:transparent; color:var(--text); box-sizing:border-box;"
+               title="${dq.placeholder}">
+      </div>`;
+    } else {
+      html += `<div class="radio-row">`;
+      dq.opts.forEach(o => html += `<label><input type="radio" name="${dq.name}" value="${o}"> ${o}</label>`);
+      html += `</div>`;
+    }
+
+    block.innerHTML = html;
+    area.appendChild(block);
+  });
+}
+
+/* ---------- 后测提交 ---------- */
+$('btnPostQFinish').addEventListener('click', () => {
+  const area = $('postQuestionArea');
+  // 收集所有以 post_ 开头的题目答案
+  const inputs = area.querySelectorAll('input[type="radio"]');
+  const grouped = {};
+  inputs.forEach(inp => {
+    const name = inp.name;
+    if (!grouped[name]) grouped[name] = [];
+    grouped[name].push(inp);
+  });
+  const postAnswers = {};
+
+  // 步骤1：收集单选数据
+  for (const name in grouped) {
+    const group = grouped[name];
+    let sel = '';
+    group.forEach(g => { if (g.checked) sel = g.value; });
+    if (!sel) { alert('请完成所有单选题目'); return; }
+    postAnswers[name] = sel;
+  }
+
+  // 步骤2：收集文本填空数据（仅年龄题）
+  const textInput = area.querySelector('input[name="post_demo_age"]');
+  if (textInput) {
+    const ageValue = textInput.value.trim();
+    if (!ageValue) {
+      alert('请填写年龄（仅允许数字）');
+      textInput.focus();
+      return;
+    }
+    postAnswers[textInput.name] = ageValue;
+  }
+
+  // 保存后测答案到最新记录
+  const a = getRecords(); if (!a.length) { alert('未找到前测记录'); return; }
+  const last = a[a.length - 1];
+  last.postAnswers = JSON.stringify(postAnswers);
+  saveRecords(a);
+  $('finishModal').style.display = 'flex';
+});
+
+/* ===========================
+   虚拟键盘（修改核心：标准26键+大小写转换+逗号+句号+空格）
+   =========================== */
+function buildVirtualKeyboard() {
+  const vk = $('virtualKeyboard');
+  vk.innerHTML = '';
+  // 标准26键输入法排布
+  const layout = [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', ','], // 新增逗号
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '.'], // 新增句号
+    ['Caps', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'Backspace'] // 新增大小写转换键
+  ];
+
+  layout.forEach(row => {
+    const div = document.createElement('div');
+    div.className = 'vk-grid';
+    div.style.marginBottom = '6px';
+    row.forEach(k => {
+      const b = document.createElement('div');
+      b.className = 'vk-key';
+      
+      // 处理大小写显示
+      if (k.length === 1 && !['.', ','].includes(k)) {
+        b.innerText = isCapsLock ? k.toUpperCase() : k.toLowerCase();
+      } else {
+        // 功能键显示固定文本
+        b.innerText = k === 'Caps' ? (isCapsLock ? 'CAPS ON' : 'CAPS OFF') : (k === 'Backspace' ? '退格' : k);
+      }
+      
+      // 绑定点击事件
+      b.onclick = () => {
+        if (k === 'Caps') {
+          // 大小写切换逻辑
+          isCapsLock = !isCapsLock;
+          // 重新构建键盘更新显示
+          buildVirtualKeyboard();
+        } else if (k === 'Backspace') {
+          // 退格逻辑
+          const ta = $('typingInput');
+          ta.value = ta.value.slice(0, -1);
+          ta.dispatchEvent(new Event('input'));
+        } else {
+          // 普通字符输入（含大小写转换）
+          const charToInsert = isCapsLock ? k.toUpperCase() : k.toLowerCase();
+          insertChar(charToInsert);
+        }
+      };
+      
+      // 功能键样式优化（略宽）
+      if (['Caps', 'Backspace'].includes(k)) {
+        b.style.flex = '1.2';
+      }
+      
+      div.appendChild(b);
+    });
+    vk.appendChild(div);
+  });
+  
+  // 单独添加空格行（保留空格功能）
+  const spaceRow = document.createElement('div');
+  spaceRow.className = 'vk-grid';
+  const spaceBtn = document.createElement('div');
+  spaceBtn.className = 'vk-key';
+  spaceBtn.style.flex = '1';
+  spaceBtn.innerText = '空格';
+  spaceBtn.onclick = () => insertChar(' ');
+  spaceRow.appendChild(spaceBtn);
+  vk.appendChild(spaceRow);
+}
+
+function insertChar(ch) {
+  const ta = $('typingInput');
+  ta.value += ch;
+  ta.dispatchEvent(new Event('input'));
+}
+
+/* ---------- 禁用复制粘贴 ---------- */
+function disableCopyPaste(el) {
+  if (!el) return;
+  el.addEventListener('copy', e => e.preventDefault());
+  el.addEventListener('paste', e => e.preventDefault());
+  el.addEventListener('cut', e => e.preventDefault());
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a'].includes(e.key.toLowerCase())) e.preventDefault();
+  });
+}
+disableCopyPaste($('typingInput'));
+disableCopyPaste($('warmupInput'));
+
+/* ---------- 数据存储（增加容错） ---------- */
+function getRecords() {
+  try {
+    return JSON.parse(localStorage.getItem('exp_records') || '[]');
+  } catch (e) {
+    console.error('读取记录失败', e);
+    return [];
+  }
+}
+function saveRecords(arr) {
+  try {
+    localStorage.setItem('exp_records', JSON.stringify(arr));
+  } catch (e) {
+    console.error('保存记录失败', e);
+    // 兜底：存到全局变量
+    window.backupRecords = arr;
+    showTip('数据暂存成功！完成后请及时导出');
+  }
+}
+function pushRecord(r) {
+  const a = getRecords();
+  a.push(r);
+  saveRecords(a);
+  // 兜底：存最新记录
+  window.latestRecord = r;
+}
+function attachTypedResultToLatestRecord(summary) {
+  const a = getRecords(); if (!a.length) return;
+  const last = a[a.length - 1];
+  last.typedResults = JSON.stringify(summary);
+  last.score = STATE.score;
+  last.endedAt = new Date().toISOString();
+  saveRecords(a);
+}
+
+function isCompletedRecord(record) {
+  return record && record.score !== '' && record.score !== undefined;
+}
+
+function buildCsvForRecords(records) {
+  let csv = '\uFEFF';
+  csv += 'participantId,ip,timestamp,preAnswers,typedResults,score,endedAt,postAnswers,isUsedVirtualKeyboard,deviceType\n';
+  records.forEach(r => {
+    const escapeCsvField = (str) => {
+      if (str === undefined || str === null) return '""';
+      str = String(str).replace(/"/g, '""');
+      return `"${str}"`;
+    };
+    const virtualKeyboardStatus = r.isUsedVirtualKeyboard ? '是' : '否';
+    const csvRow = [
+      escapeCsvField(r.participantId),
+      escapeCsvField(r.ip),
+      escapeCsvField(r.timestamp),
+      escapeCsvField(r.preAnswers),
+      escapeCsvField(r.typedResults),
+      escapeCsvField(r.score),
+      escapeCsvField(r.endedAt || ''),
+      escapeCsvField(r.postAnswers),
+      escapeCsvField(virtualKeyboardStatus),
+      escapeCsvField(r.deviceType || '未知')
+    ].join(',');
+    csv += csvRow + '\n';
+  });
+  return csv;
+}
+
+function downloadCsv(csv, fileNamePrefix) {
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const downloadUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeFileName = `${fileNamePrefix}_${new Date().toISOString().replace(/[-:.T]/g, '_')}.csv`;
+  a.href = downloadUrl;
+  a.download = safeFileName;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(downloadUrl);
+  }, 100);
+}
+
+function downloadText(text, fileNamePrefix) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8;' });
+  const downloadUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeFileName = `${fileNamePrefix}_${new Date().toISOString().replace(/[-:.T]/g, '_')}.txt`;
+  a.href = downloadUrl;
+  a.download = safeFileName;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(downloadUrl);
+  }, 100);
+}
+
+function buildAnswerLines(answersStr, questionMap, typeLabel) {
+  try {
+    const answers = JSON.parse(answersStr);
+    
+    // 核心修改：优先使用 questionMap 的顺序 (确保导出时年龄顺序正确)
+    const sortedKeys = [];
+    if (questionMap) {
+        Object.keys(questionMap).forEach(k => {
+            if (answers.hasOwnProperty(k)) sortedKeys.push(k);
+        });
+        Object.keys(answers).forEach(k => {
+            if (!questionMap.hasOwnProperty(k)) sortedKeys.push(k);
+        });
+    } else {
+        sortedKeys.push(...Object.keys(answers));
+    }
+
+    return sortedKeys.map(key => {
+      const value = answers[key];
+      const questionNum = key.replace(/^(pre|post)_q_/, '');
+      const questionText = (questionMap && questionMap[key]) ? questionMap[key] : `${typeLabel}题目${questionNum}`;
+      let displayValue = value;
+
+      if (/^post_guide\d+_q_/.test(key) && /^\d+$/.test(value)) {
+        const numValue = parseInt(value);
+        const scaleMap = {
+          1: '非常不同意',
+          2: '不同意',
+          3: '中立',
+          4: '同意',
+          5: '非常同意'
+        };
+        displayValue = scaleMap[numValue] || value;
+      }
+
+      return `${questionText}：${displayValue}`;
+    });
+  } catch (e) {
+    return [`数据格式错误: ${answersStr}`];
+  }
+}
+
+function buildRecordDetailText(record) {
+  const lines = [];
+  const preQuestionMap = buildPreQuestionMap();
+  const postQuestionMap = buildPostQuestionMap();
+
+  lines.push('基本信息');
+  lines.push(`参与者ID：${record.participantId || 'N/A'}`);
+  lines.push(`IP地址：${record.ip || 'N/A'}`);
+  lines.push(`开始时间：${formatDateTime(record.timestamp)}`);
+  lines.push(`结束时间：${formatDateTime(record.endedAt)}`);
+  if (record.score && record.score !== '0') {
+    lines.push(`得分：${record.score}`);
+  }
+  lines.push(`设备类型：${record.deviceType || '未知'}`);
+
+  if (record.preAnswers) {
+    lines.push('');
+    lines.push('前测问卷答案');
+    lines.push(...buildAnswerLines(record.preAnswers, preQuestionMap, '前测'));
+  }
+
+  if (record.typedResults) {
+    lines.push('');
+    lines.push('打字任务结果');
+    try {
+      const results = JSON.parse(record.typedResults);
+      const totalChars = results.totalChars !== undefined ? results.totalChars : '-';
+      lines.push(`总题数：${results.total}`);
+      lines.push(`完成题数：${results.completed}`);
+      lines.push(`字符总数：${totalChars}`);
+      lines.push(`完成率：${results.total > 0 ? ((results.completed / results.total) * 100).toFixed(1) : 0}%`);
+      
+      // 使用新的 sentences 字段（简化版）或兼容旧的 details 字段
+      const sentencesList = results.sentences || (results.details && results.details.map(d => d.content)) || [];
+      if (sentencesList.length > 0) {
+        lines.push('完成的题目：');
+        sentencesList.forEach((sentence, idx) => {
+           const charCount = typeof sentence === 'string' ? sentence.length : (sentence.length || 0);
+           const content = typeof sentence === 'string' ? sentence : (sentence.content || '');
+           lines.push(`  ${idx + 1}. ${content} (${charCount}字符)`);
+        });
+      }
+    } catch (e) {
+      lines.push(`数据格式错误: ${record.typedResults}`);
+    }
+  }
+
+  if (record.postAnswers) {
+    lines.push('');
+    lines.push('后测问卷答案');
+    lines.push(...buildAnswerLines(record.postAnswers, postQuestionMap, '后测'));
+  }
+  return lines.join('\n');
+}
+
+function exportSingleRecord(index) {
+  const records = getRecords();
+  const record = records[index];
+  if (!isCompletedRecord(record)) {
+    showTip('该记录未完成，无法导出');
+    return;
+  }
+  const prefix = `exp_record_${record.participantId || 'unknown'}`;
+  const text = buildRecordDetailText(record);
+  downloadText(text, prefix);
+  showTip('已导出该记录文本');
+}
+
+function buildPreQuestionMap() {
+  // const raw = $('adminPreQuestions').value.trim();
+  const raw = [
+`以下是一系列描述情绪感受的词汇，请您根据"此刻的真实感受"进行作答，无需回忆过往情绪。每个词汇后有5个选项，代表该情绪的强烈程度，请选择最符合您当前状态的一项。 1=几乎没有，2=比较少，3=中等程度，4=比较多，5=非常多`,
+`1. 兴奋的 `,
+`2. 受启发的 `,
+`3. 警觉的 `,
+`4. 活跃的 `,
+`5. 坚定的`,
+`6. 苦恼的`,
+`7. 心烦的 `,
+`8. 紧张的 `,
+`9. 害怕的 `,
+`10. 易怒的 `,
+  ].join('\n');
+  
+  if (!raw) return {};
+  
+  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const map = {};
+  lines.forEach((ln, i) => {
+    if (/^（.*）/.test(ln) || (/^[\u4e00-\u9fa5]+\s*$/.test(ln) && ln.length < 10)) return;
+    const single = ln.match(/^(.*)\(单选\)\s*(.*)$/);
+    if (single) {
+      map[`pre_q_${i}`] = single[1].trim();
+      return;
+    }
+    if (/\(量表1-5\)|\(量表\)|\(1-5\)/.test(ln) || /^\d+\.\s*.*\(量表/.test(ln)) {
+      map[`pre_q_${i}`] = ln.replace(/\(.*\)/, '').trim();
+      return;
+    }
+    if (/^\d+\./.test(ln) && ln.length > 5) {
+      map[`pre_q_${i}`] = ln.trim();
+    }
+  });
+  return map;
+}
+
+function buildPostQuestionMap() {
+  const map = {
+    post_creator_q_0: '该音乐的创作者你认为是？'
+  };
+  const guide2Questions = [
+    '看到这位创作者的信息后，我会不自觉地将其能力或工作方式与自己进行比较。',
+    '这位创作者的特点，让我想要在接下来的任务中更专注、更高效地表现。'
+  ];
+  guide2Questions.forEach((q, idx) => {
+    map[`post_guide2_q_${idx}`] = q;
+  });
+  const guide3Questions = [
+    '在输入英文语句时，我会因为关注背景音乐而无法专注打字。',
+    '在输入英文语句时，我会忘记周围的一切（包括背景音乐）。'
+  ];
+  guide3Questions.forEach((q, idx) => {
+    map[`post_guide3_q_${idx}`] = q;
+  });
+  const guide4Questions = [
+    '这段音乐听起来很“顺耳”，不会让我觉得别扭。',
+    '我平时经常能听到类似这样的音乐。',
+    '在打字的时候，这段音乐不会让我觉得它的节奏 / 调子很“突兀”。',
+    '我认为这位创作者的作品具有清晰的逻辑性和效率感。',
+    '我认为聆听这位创作者的音乐，有助于我专注于完成任务。',
+    '如果边听这位创作者的音乐边完成任务，我会更投入且不易分心。'
+  ];
+  guide4Questions.forEach((q, idx) => {
+    map[`post_guide4_q_${idx}`] = q;
+  });
+  const demoQs = [
+    { q: '1. 性别：', name: 'post_demo_gender' },
+    { q: '2. 年龄：', name: 'post_demo_age' },
+    { q: '3. 学历：', name: 'post_demo_edu' },
+    { q: '4. 英文水平：', name: 'post_demo_english' },
+    { q: '5. 日常听音乐的频率：', name: 'post_demo_listen_freq' },
+    { q: '6. 是否存在听觉相关问题（如听力障碍、耳鸣等）：', name: 'post_demo_hearing' }
+  ];
+  demoQs.forEach(dq => {
+    map[dq.name] = dq.q;
+  });
+  return map;
+}
+
+/* ---------- 管理员功能（核心修改2：修复CSV导出，实现自动下载，新增虚拟键盘字段） ---------- */
+$('btnAdminBack').addEventListener('click', () => {
+  showPage('page-login');
+});
+
+// 单条删除功能
+window.deleteRecord = function(index) {
+  if (confirm('确认删除这条记录吗？此操作不可恢复。')) {
+    const records = getRecords();
+    // 注意：这里的 index 是过滤后(visibleRecords)的 index，还是原始 records 的 index？
+    // refreshDataTable 中我们是先获取 records，然后 filter，然后 map 带着 index。
+    // 但是 visibleRecords.sort 改变了顺序。
+    // 我们需要在渲染时传递原始 record 的真实 index，或者通过某种唯一 ID 删除。
+    // 现有的 map 逻辑：visibleRecords = records.map((r, i) => ({r, i})).filter(...)
+    // 所以 item.index 就是原始数组中的下标。
+    
+    // 如果直接 splice(index, 1)，会影响数组。
+    records.splice(index, 1);
+    saveRecords(records);
+    refreshDataTable();
+    showTip('记录已删除');
+  }
+};
+
+// 导出 CSV (复用之前的逻辑，改为直接调用)
+function exportCsv() {
+   try {
+    const arr = getRecords().filter(isCompletedRecord);
+    if (!arr.length) {
+      showTip('当前无完整实验记录！');
+      return;
+    }
+    const csv = buildCsvForRecords(arr);
+    downloadCsv(csv, 'exp_records');
+    showTip('导出成功！CSV文件已自动下载');
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// 新增：导出所有记录为一个TXT文件
+$('btnExportAll').addEventListener('click', () => {
+  const records = getRecords().filter(isCompletedRecord);
+  if (records.length === 0) {
+    showTip('当前无完整实验记录！');
+    return;
+  }
+  
+  // 构建所有记录的文本内容
+  const allTexts = [];
+  allTexts.push('='.repeat(80));
+  allTexts.push(`实验数据导出 - 共 ${records.length} 条记录`);
+  allTexts.push(`导出时间：${new Date().toLocaleString('zh-CN')}`);
+  allTexts.push('='.repeat(80));
+  allTexts.push('');
+  
+  records.forEach((record, idx) => {
+    allTexts.push('');
+    allTexts.push(`${'='.repeat(80)}`);
+    allTexts.push(`记录 ${idx + 1} / ${records.length}`);
+    allTexts.push(`${'='.repeat(80)}`);
+    allTexts.push('');
+    allTexts.push(buildRecordDetailText(record));
+  });
+  
+  const finalText = allTexts.join('\n');
+  downloadText(finalText, 'all_exp_records');
+  showTip(`已导出 ${records.length} 条记录！`);
+});
+
+// 新增：重置所有缓存按钮
+$('btnResetCache').addEventListener('click', () => {
+  if (confirm('确认重置所有缓存？（包括问卷、设置、记录）')) {
+    localStorage.clear();
+    showTip('重置成功！页面将刷新');
+    setTimeout(() => window.location.reload(), 1500);
+  }
+});
+
+/* ---------- 辅助提示弹窗 ---------- */
+function showTip(text) {
+  const box = document.createElement('div');
+  box.className = 'tip-toast';
+  box.textContent = text;
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3000);
+}
+
+/* ===========================
+   数据展示功能
+   =========================== */
+let currentViewMode = 'table'; // table 或 detail
+
+// 刷新数据显示
+function refreshDataTable() {
+  const records = getRecords();
+  const tbody = $('dataTableBody');
+  const visibleRecords = records
+    .map((record, index) => ({ record, index }))
+    .filter(item => isCompletedRecord(item.record));
+  const stats = updateDataStats(visibleRecords.map(item => item.record));
+
+  // 清空表格
+  tbody.innerHTML = '';
+
+  if (visibleRecords.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="padding:20px; text-align:center; color:var(--muted);">暂无完整实验记录</td></tr>';
+    return;
+  }
+
+  // 按时间倒序排列
+  visibleRecords.sort((a, b) => new Date(b.record.timestamp) - new Date(a.record.timestamp));
+
+  visibleRecords.forEach(({ record, index }) => {
+    const row = document.createElement('tr');
+    const status = '已完成';
+    const statusColor = '#4ade80';
+
+    row.innerHTML = `
+      <td>${record.participantId || 'N/A'}</td>
+      <td style="font-size:12px;">${formatDateTime(record.timestamp)}</td>
+      <td>
+        <span style="color:${statusColor}; font-weight:600;">${status}</span>
+      </td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          <button onclick="showRecordDetail(${index})" class="btn-primary-sm">详情</button>
+          <button onclick="exportSingleRecord(${index})" class="btn-sm btn-export">导出</button>
+          <button onclick="deleteRecord(${index})" class="btn-sm btn-danger">删除</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+// 更新数据统计
+function updateDataStats(records) {
+  const totalRecords = records.length;
+  const completedRecords = records.length;
+
+  $('totalRecords').innerText = totalRecords;
+  $('completedRecords').innerText = completedRecords;
+
+  return { totalRecords, completedRecords };
+}
+
+// 格式化日期时间
+function formatDateTime(timestamp) {
+  if (!timestamp) return 'N/A';
+  const date = new Date(timestamp);
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+// 显示记录详情
+function showRecordDetail(index) {
+  const records = getRecords();
+  const record = records[index];
+  if (!record) return;
+  const preQuestionMap = buildPreQuestionMap();
+  const postQuestionMap = buildPostQuestionMap();
+
+  const detailContent = $('detailContent');
+  let html = `
+    <div style="background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; margin-bottom:12px;">
+      <h4 style="margin:0 0 8px 0; color:var(--accent);">基本信息</h4>
+      <div><strong>参与者ID：</strong>${record.participantId || 'N/A'}</div>
+      <div><strong>IP地址：</strong>${record.ip || 'N/A'}</div>
+      <div><strong>开始时间：</strong>${formatDateTime(record.timestamp)}</div>
+      <div><strong>结束时间：</strong>${formatDateTime(record.endedAt)}</div>
+      ${record.score && record.score !== '0' ? `<div><strong>得分：</strong>${record.score}</div>` : ''}
+      <div><strong>设备类型：</strong>${record.deviceType || '未知'}</div>
+    </div>
+  `;
+  
+  if (record.preAnswers) {
+    html += `
+      <div style="background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; margin-bottom:12px;">
+        <h4 style="margin:0 0 8px 0; color:var(--accent);">前测问卷答案</h4>
+        <div style="max-height:200px; overflow:auto;">
+          ${formatQuestionAnswers(record.preAnswers, preQuestionMap, '前测')}
+        </div>
+      </div>
+    `;
+  }
+
+  if (record.typedResults) {
+    html += `
+      <div style="background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; margin-bottom:12px;">
+        <h4 style="margin:0 0 8px 0; color:var(--accent);">打字任务结果</h4>
+        <div>${formatTypedResults(record.typedResults)}</div>
+      </div>
+    `;
+  }
+
+  if (record.postAnswers) {
+    html += `
+      <div style="background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; margin-bottom:12px;">
+        <h4 style="margin:0 0 8px 0; color:var(--accent);">后测问卷答案</h4>
+        <div style="max-height:300px; overflow:auto;">
+          ${formatQuestionAnswers(record.postAnswers, postQuestionMap, '后测')}
+        </div>
+      </div>
+    `;
+  }
+
+  detailContent.innerHTML = html;
+  $('detailModal').style.display = 'flex';
+}
+
+// 格式化问卷答案
+function formatQuestionAnswers(answersStr, questionMap, typeLabel) {
+  try {
+    const answers = JSON.parse(answersStr);
+    let html = '<table style="width:100%; border-collapse:collapse;">';
+
+    // 核心修改：优先使用 questionMap 的顺序
+    const sortedKeys = [];
+    if (questionMap) {
+        // 先添加 map 中的 key
+        Object.keys(questionMap).forEach(k => {
+            if (answers.hasOwnProperty(k)) sortedKeys.push(k);
+        });
+        // 再添加 map 中没有但 answers 中有的 key
+        Object.keys(answers).forEach(k => {
+            if (!questionMap.hasOwnProperty(k)) sortedKeys.push(k);
+        });
+    } else {
+        sortedKeys.push(...Object.keys(answers));
+    }
+
+    sortedKeys.forEach(key => {
+      const value = answers[key];
+      const questionNum = key.replace(/^(pre|post)_q_/, '');
+      const questionText = (questionMap && questionMap[key]) ? questionMap[key] : `${typeLabel}题目${questionNum}`;
+      let displayValue = value;
+
+      if (/^post_guide\d+_q_/.test(key) && /^\d+$/.test(value)) {
+        const numValue = parseInt(value);
+        const scaleMap = {
+          1: '非常不同意',
+          2: '不同意',
+          3: '中立',
+          4: '同意',
+          5: '非常同意'
+        };
+        displayValue = scaleMap[numValue] || value;
+      }
+
+      html += `
+        <tr>
+          <td style="padding:4px; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:top; color:var(--muted);">${questionText}</td>
+          <td style="padding:4px; border-bottom:1px solid rgba(255,255,255,0.05); color:var(--text);">${displayValue}</td>
+        </tr>
+      `;
+    });
+
+    html += '</table>';
+    return html;
+  } catch (e) {
+    return `<div style="color:var(--muted);">数据格式错误: ${answersStr}</div>`;
+  }
+}
+
+// 格式化打字结果
+function formatTypedResults(resultsStr) {
+  try {
+    const results = JSON.parse(resultsStr);
+    const totalChars = results.totalChars !== undefined ? results.totalChars : '-';
+    
+    let html = `
+      <div style="margin-bottom:10px; font-weight:bold; color:var(--accent);">
+        完成题目：${results.completed} / ${results.total} &nbsp;|&nbsp; 
+        字符总数：${totalChars}
+        <span style="font-size:0.9em; font-weight:normal; color:var(--muted); margin-left:8px;">(完成率 ${results.total > 0 ? ((results.completed / results.total) * 100).toFixed(1) : 0}%)</span>
+      </div>
+    `;
+    
+    // 使用新的 sentences 字段或兼容旧的 details 字段
+    const sentencesList = results.sentences || (results.details && results.details.map(d => d.content)) || [];
+    
+    if (sentencesList.length > 0) {
+       html += `<table style="width:100%; border-collapse:collapse; font-size:13px; margin-top:8px;">
+        <thead>
+          <tr style="background:rgba(255,255,255,0.05); color:var(--muted);">
+            <th style="padding:6px; text-align:left; font-weight:normal;">题目内容</th>
+            <th style="padding:6px; text-align:right; width:60px; font-weight:normal;">字符</th>
+          </tr>
+        </thead>
+        <tbody>`;
+       sentencesList.forEach((sentence, idx) => {
+         const content = typeof sentence === 'string' ? sentence : (sentence.content || '');
+         const charCount = typeof sentence === 'string' ? sentence.length : (sentence.length || 0);
+         html += `<tr>
+           <td style="padding:6px; border-bottom:1px solid rgba(255,255,255,0.03); color:var(--text);">${content}</td>
+           <td style="padding:6px; border-bottom:1px solid rgba(255,255,255,0.03); text-align:right; color:var(--muted);">${charCount}</td>
+         </tr>`;
+       });
+       html += `</tbody></table>`;
+    } else {
+         html += `<div style="color:var(--muted); font-size:12px;">(该记录无详细打字数据)</div>`;
+    }
+    
+    return html;
+  } catch (e) {
+    return `<div style="color:var(--muted);">数据格式错误: ${resultsStr}</div>`;
+  }
+}
+
+// 切换视图模式
+function toggleView() {
+  currentViewMode = currentViewMode === 'table' ? 'detail' : 'table';
+  showTip(`已切换到${currentViewMode === 'table' ? '表格' : '详情'}视图`);
+  refreshDataTable();
+}
+
+// 事件监听器
+$('btnRefreshData').addEventListener('click', () => {
+  refreshDataTable();
+  showTip('数据已刷新');
+});
+
+$('btnCloseDetail').addEventListener('click', () => {
+  $('detailModal').style.display = 'none';
+});
+
+// 点击弹窗外部关闭
+$('detailModal').addEventListener('click', (e) => {
+  if (e.target === $('detailModal')) {
+    $('detailModal').style.display = 'none';
+  }
+});
+
+// 管理员登录时自动加载数据
+const originalAdminLogin = $('btnAdmin').onclick;
+$('btnAdmin').addEventListener('click', () => {
+  setTimeout(() => {
+    if (STATE.isAdmin) {
+      refreshDataTable();
+    }
+  }, 100);
+});
+
+/* ---------- 初始页面 ---------- */
+showPage('page-login');
+</script>
+</div>
+</body>
+</html>
